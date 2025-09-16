@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>infinite cows prank 🐄</title>
+  <style>
+    html,body {height:100%;margin:0;background:#0b1220;overflow:hidden;font-family:system-ui,Segoe UI,Roboto,Arial}
+    #stage{position:relative;width:100%;height:100%;overflow:hidden}
+    .cow{
+      position:absolute;left:0;top:0;will-change:transform,opacity;
+      pointer-events:none;user-select:none;
+      transform-origin:center center;
+      text-shadow:0 6px 20px rgba(0,0,0,0.6);
+    }
+    @keyframes floatUp {
+      0%{transform:translateY(0) rotate(0deg);opacity:1}
+      100%{transform:translateY(-130vh) rotate(360deg);opacity:0.05}
+    }
+    #ui{position:fixed;right:12px;top:12px;z-index:9999;display:flex;gap:8px}
+    button{background:#fff;border:0;padding:8px 10px;border-radius:10px;cursor:pointer;font-weight:700}
+    .hint{position:fixed;left:12px;bottom:12px;color:#eee;font-size:14px;background:rgba(255,255,255,0.06);padding:8px 10px;border-radius:10px}
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="ui">
+    <button id="toggle">start</button>
+    <button id="boom">full blast</button>
+    <button id="clear">stop & clear</button>
+  </div>
+  <div class="hint">pro tip: save this file and open in browser. press full blast for chaos 🐄</div>
+
+  <script>
+    const stage = document.getElementById('stage');
+    const toggle = document.getElementById('toggle');
+    const boom = document.getElementById('boom');
+    const clearBtn = document.getElementById('clear');
+
+    let running = false;
+    let intervalId = null;
+    let spawnInterval = 120; // ms between cows when 'start'
+    let maxOnStage = 1200; // safety cap to avoid crash
+
+    function spawnCow() {
+      if (stage.children.length > maxOnStage) return;
+      const d = document.createElement('div');
+      d.className = 'cow';
+      d.textContent = '🐄';
+
+      const size = Math.floor(Math.random() * 48) + 24; // 24px to 72px
+      d.style.fontSize = size + 'px';
+
+      // random horizontal position including outside edges
+      const x = Math.random() * 110; // percent
+      d.style.left = x + 'vw';
+
+      // random vertical start near bottom
+      const y = 90 + Math.random() * 10; // start 90-100vh
+      d.style.top = y + 'vh';
+
+      // random rotation start
+      const rot = Math.random() * 60 - 30;
+      d.style.transform = `rotate(${rot}deg)`;
+
+      // random animation duration and delay
+      const dur = (Math.random() * 6) + 6; // 6s - 12s
+      d.style.animation = `floatUp ${dur}s linear forwards`;
+
+      // slight horizontal drift using translateX via animationframe
+      const drift = (Math.random() - 0.5) * 60; // px drift during lifetime
+
+      stage.appendChild(d);
+
+      // cleanup after animation
+      setTimeout(() => {
+        if (d.parentElement) d.parentElement.removeChild(d);
+      }, (dur + 0.2) * 1000);
+
+      // small initial pop animation
+      d.animate([
+        { transform: `translateY(0) scale(.6) rotate(${rot}deg)`, opacity:0 },
+        { transform: `translateY(0) scale(1) rotate(${rot}deg)`, opacity:1 }
+      ], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+
+    function startSpawning(interval = spawnInterval) {
+      if (running) return;
+      running = true;
+      toggle.textContent = 'pause';
+      intervalId = setInterval(spawnCow, interval);
+    }
+
+    function stopSpawning() {
+      running = false;
+      toggle.textContent = 'start';
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+
+    toggle.addEventListener('click', () => {
+      if (running) stopSpawning(); else startSpawning();
+    });
+
+    boom.addEventListener('click', () => {
+      // rapid spawn burst for 1.5s
+      const burstInterval = 18; // ms
+      const burstTime = 1500; // ms
+      const id = setInterval(spawnCow, burstInterval);
+      setTimeout(() => clearInterval(id), burstTime);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      stopSpawning();
+      // remove all cows
+      while (stage.firstChild) stage.removeChild(stage.firstChild);
+    });
+
+    // keyboard shortcut: space toggles
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space') { e.preventDefault(); toggle.click(); }
+      if (e.key === 'f') { boom.click(); }
+      if (e.key === 'c') { clearBtn.click(); }
+    });
+
+    // mobile: start automatically after first tap to avoid autoplay blocking
+    let tapped = false;
+    document.addEventListener('pointerdown', () => {
+      if (!tapped) { tapped = true; startSpawning(140); }
+    }, { once: true });
+
+    // safety: progressively increase spawn rate when long running
+    setInterval(() => {
+      if (!running) return;
+      if (spawnInterval > 20) spawnInterval = Math.max(20, spawnInterval - 1);
+    }, 5000);
+
+    // start minimal by default
+    startSpawning();
+  </script>
+</body>
+</html>
